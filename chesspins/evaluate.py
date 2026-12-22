@@ -2,7 +2,8 @@
 
     python -m chesspins.evaluate --config configs/full.json
 
-Writes one row of raw predictions per pair, so every later number comes from saved files.
+Writes one row of raw predictions per pair, so every later number comes from saved files. Logits
+keep 9 significant digits, enough to restore each 32-bit value and its sign exactly.
 """
 
 import argparse
@@ -46,10 +47,10 @@ def main() -> None:
                     for i, p in enumerate(test):
                         j = probe_row.get(p["id"])
                         writer.writerow([
-                            p["id"], f"{logits[i, 0]:.4f}", f"{logits[i, 1]:.4f}",
+                            p["id"], f"{logits[i, 0]:.9g}", f"{logits[i, 1]:.9g}",
                             int(right[i, 0].all()), int(right[i, 1].all()),
                             int(right[i][changed[i]].sum()),
-                            "" if j is None else f"{probe_logits[j, 0]:.4f}",
+                            "" if j is None else f"{probe_logits[j, 0]:.9g}",
                         ])
                 print(f"evaluated {name}", flush=True)
 

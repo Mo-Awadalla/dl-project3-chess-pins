@@ -1,4 +1,4 @@
-"""Run the whole study: data, shortcut probes, weight selection, final grid, test evaluation.
+"""Run the whole study: data, weight selection, final grid, shortcut probes, test scores.
 
     python -m chesspins.run_all --config configs/smoke.json --jobs 2
     python -m chesspins.run_all --config configs/full.json --jobs 4
@@ -69,10 +69,10 @@ def main() -> None:
             list(pool.map(lambda r: launch(args.config, results, *r), runs))
 
     step("data")
-    step("shortcuts")
     grid([(max(cfg["budgets"]), w, s) for s in cfg["tune_seeds"] for w in cfg["aux_weights"]])
     weight = select_weight(results, cfg)
     grid([(b, w, s) for s in cfg["seeds"] for b in cfg["budgets"] for w in (0.0, weight)])
+    step("shortcuts")
     step("evaluate")
     step("analyze")
 

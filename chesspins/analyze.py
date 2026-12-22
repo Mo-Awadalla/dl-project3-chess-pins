@@ -95,7 +95,9 @@ def draw_board(ax, fen: str, opp: str, cand: str, title: str, legal: bool) -> No
 
 
 def draw_pairs(pairs, titles, path: Path) -> None:
-    fig, axes = plt.subplots(len(pairs), 2, figsize=(6.2, 3.15 * len(pairs)), squeeze=False)
+    fig, axes = plt.subplots(
+        len(pairs), 2, figsize=(6.2, 3.15 * len(pairs)), squeeze=False, layout="constrained"
+    )
     for row, p, title in zip(axes, pairs, titles, strict=True):
         for ax, half in zip(row, ("illegal", "legal"), strict=True):
             opp = p[f"opp_{half}"]
@@ -105,9 +107,23 @@ def draw_pairs(pairs, titles, path: Path) -> None:
 
 
 def save(fig, path: Path) -> None:
-    fig.tight_layout()
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
+
+
+def seed_interval(diff: np.ndarray) -> list[float]:
+    """95% t interval for the mean paired difference over training seeds."""
+    t975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 9: 2.262}[len(diff) - 1]
+    half = t975 * diff.std(ddof=1) / np.sqrt(len(diff))
+    return [float(diff.mean() - half), float(diff.mean() + half)]
+
+
+def signed(x: float) -> str:
+    return f"${100 * x:+.1f}$"
+
+
+def interval(ci: list[float]) -> str:
+    return f"[{signed(ci[0])}, {signed(ci[1])}]"
 
 
 def pct(x: float) -> str:
@@ -172,11 +188,12 @@ def main() -> None:
                 "auxiliary_mean": aux.mean(), "auxiliary_sd": aux.std(ddof=1),
                 "diff_mean": (aux - base).mean(), "diff_sd": (aux - base).std(ddof=1),
                 "diff_per_seed": (aux - base).tolist(),
+                "diff_ci95_seed_t": seed_interval(aux - base),
                 "diff_ci95_geometry_bootstrap": group_bootstrap(pair_diff[ok], groups[ok], families[ok]),
             }
         summary["comparisons"][str(b)] = out
     total = sum(r["seconds"] for r in per_run)
-    summary["final_grid_cpu_hours"] = total / 3600
+    summary["final_grid_summed_run_hours"] = total / 3600
     summary["mean_run_minutes"] = total / 60 / len(per_run)
 
     # Breakdowns
@@ -227,6 +244,18 @@ def main() -> None:
     (res / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
 
     # LaTeX tables
+    names = {"pair_acc": "Pair accuracy", "acc": "Accuracy", "false_legal": "False-legal rate",
+             "false_illegal": "False-illegal rate",
+             "blocked_false_illegal": "Blocked line called illegal"}
+    lines = []
+    for b in budgets:
+        for m, name in names.items():
+            c = summary["comparisons"][str(b)][m]
+            lines.append(f"{b:,} & {name} & {pct(c['baseline_mean'])} & {pct(c['auxiliary_mean'])} & "
+                         f"{signed(c['diff_mean'])} & {interval(c['diff_ci95_geometry_bootstrap'])} & "
+                         f"{interval(c['diff_ci95_seed_t'])} \\\\")
+        lines.append(r"\midrule" if b != budgets[-1] else r"\bottomrule")
+    (res / "tables" / "differences.tex").write_text("\n".join(lines) + "\n")
     lines = []
     for b in budgets:
         for arm in ARMS:
@@ -258,7 +287,9 @@ def main() -> None:
 
     # Figures
     plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
-    fig, axes = plt.subplots(1, len(budgets), figsize=(6.4, 2.5), sharey=True)
+    fig, axes = plt.subplots(
+        1, len(budgets), figsize=(6.4, 2.7), sharey=True, layout="constrained"
+    )
     for ax, b in zip(axes, budgets, strict=True):
         for arm in ARMS:
             curves = np.array([[r["val_pair_acc"] for r in runs[b, arm, s]["curve"]] for s in seeds])
@@ -268,10 +299,11 @@ def main() -> None:
         ax.set_title(f"{b:,} training pairs", fontsize=9)
         ax.set_xlabel("update")
     axes[0].set_ylabel("validation pair accuracy (%)")
-    axes[-1].legend(frameon=False, loc="lower right")
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, frameon=False, ncols=2, loc="outside upper center")
     save(fig, res / "figures" / "curves.pdf")
 
-    fig, axes = plt.subplots(1, 3, figsize=(6.4, 2.4))
+    fig, axes = plt.subplots(1, 3, figsize=(6.4, 2.7), layout="constrained")
     for ax, (m, title) in zip(axes, (("pair_acc", "pair accuracy (%)"),
                                      ("false_legal", "false-legal rate (%)"),
                                      ("blocked_false_illegal", "blocked line called illegal (%)")),
@@ -286,7 +318,8 @@ def main() -> None:
         ax.set_xlim(-0.5, len(budgets) - 0.5)
         ax.set_title(title, fontsize=9)
         ax.set_xlabel("training pairs")
-    axes[0].legend(frameon=False, fontsize=8)
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, frameon=False, ncols=2, loc="outside upper center")
     save(fig, res / "figures" / "test.pdf")
 
     example = next(p for p in test if p["family"] == "bishop" and p["legal_kind"] == "attack")

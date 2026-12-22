@@ -17,3 +17,11 @@ A pilot on other data (`configs/pilot.json`, data seed 1, training seed 100) set
 update count and budgets. An earlier generator version was also piloted. Shortcut probes on that
 version led to three generator changes: balanced final slider squares, more legal halves in which
 the slider attacks the knight, and a 60/20/20 geometry split. All of this used pilot data only.
+
+## Deviations
+
+- The shortcut probes were scored on the test split at the start of the full run, before weight
+  selection. They train their own small models and nothing was chosen from their scores. The transformer
+  predictions were still made once, after the final runs. `run_all` now runs the probes last.
+- A code review during the full run changed how test logits are rounded in saved files, figure layout,
+  and one summary label. It also added the seed-level interval. No transformer had been scored on test.
