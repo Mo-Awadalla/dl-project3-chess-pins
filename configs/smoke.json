@@ -1,0 +1,11 @@
+{
+ "data_dir": "results/smoke/data",
+ "results_dir": "results/smoke",
+ "data_seed": 7,
+ "pairs": {"train": 200, "val": 60, "test": 60},
+ "budgets": [100, 200],
+ "model": {"d": 32, "layers": 2, "heads": 4},
+ "steps": 60, "batch_pairs": 16, "eval_every": 20,
+ "lr": 0.001, "warmup": 10, "weight_decay": 0.01, "threads": 2,
+ "seeds": [0, 1], "aux_weights": [0.3, 1.0], "tune_seeds": [100]
+}

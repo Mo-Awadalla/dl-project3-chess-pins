@@ -1,0 +1,11 @@
+{
+ "data_dir": "results/full/data",
+ "results_dir": "results/full",
+ "data_seed": 2026,
+ "pairs": {"train": 8000, "val": 1000, "test": 2000},
+ "budgets": [2000, 8000],
+ "model": {"d": 64, "layers": 3, "heads": 4},
+ "steps": 4000, "batch_pairs": 64, "eval_every": 250,
+ "lr": 0.001, "warmup": 200, "weight_decay": 0.01, "threads": 2,
+ "seeds": [0, 1, 2, 3, 4], "aux_weights": [0.1, 0.3, 1.0], "tune_seeds": [100, 101]
+}

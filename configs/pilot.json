@@ -1,0 +1,10 @@
+{
+ "data_dir": "results/pilot/data",
+ "results_dir": "results/pilot",
+ "data_seed": 1,
+ "pairs": {"train": 8000, "val": 1000, "test": 100},
+ "budgets": [2000, 8000],
+ "model": {"d": 64, "layers": 3, "heads": 4},
+ "steps": 4000, "batch_pairs": 64, "eval_every": 250,
+ "lr": 0.001, "warmup": 200, "weight_decay": 0.01, "threads": 2
+}
