@@ -104,5 +104,5 @@ runs at a time and two threads each. One run took 8 to 16 minutes. No GPU was us
 
 ## AI assistance
 
-Claude, a coding LLM, wrote the code, ran the experiments and drafted the report under my direction. A
-second LLM reviewed the code and a report draft. The report's contribution statement gives the details.
+I wrote the report. Claude, a coding LLM, wrote the code and ran the experiments under my direction.
+A second LLM reviewed the code and a report draft. The report's contribution statement gives the details.
