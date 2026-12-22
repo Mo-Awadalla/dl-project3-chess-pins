@@ -1,0 +1,259 @@
+{
+ "data_seed": 2026,
+ "python_chess": "1.11.2",
+ "splits": {
+  "train": {
+   "pairs": 8000,
+   "examples": 16000,
+   "legal": 8000,
+   "illegal": 8000,
+   "family": {
+    "bishop": 4000,
+    "rook": 4000
+   },
+   "groups": 80,
+   "legal_kind": {
+    "attack": 6402,
+    "quiet": 1598
+   },
+   "start_pinned": 291,
+   "final_square_ceiling": {
+    "rook": 0.502,
+    "bishop": 0.5162
+   },
+   "sha256": "e453ba8a17954eca45c69ebfb646c04861180d028bb4a30d67681c1101b85296"
+  },
+  "val": {
+   "pairs": 1000,
+   "examples": 2000,
+   "legal": 1000,
+   "illegal": 1000,
+   "family": {
+    "bishop": 500,
+    "rook": 500
+   },
+   "groups": 27,
+   "legal_kind": {
+    "attack": 811,
+    "quiet": 189
+   },
+   "start_pinned": 40,
+   "final_square_ceiling": {
+    "rook": 0.523,
+    "bishop": 0.585
+   },
+   "sha256": "745ca2973b793066445857e687691991540b5989d7f334d0c6926fad07a92f64"
+  },
+  "test": {
+   "pairs": 2000,
+   "examples": 4000,
+   "legal": 2000,
+   "illegal": 2000,
+   "family": {
+    "bishop": 1000,
+    "rook": 1000
+   },
+   "groups": 27,
+   "legal_kind": {
+    "attack": 1592,
+    "quiet": 408
+   },
+   "start_pinned": 157,
+   "final_square_ceiling": {
+    "rook": 0.5125,
+    "bishop": 0.613
+   },
+   "sha256": "16e4b0e20371372c3330363c1008e4623f865e2ab147de4bae872aa7ece3e71a"
+  }
+ },
+ "budgets": {
+  "2000": {
+   "pairs": 2000,
+   "examples": 4000,
+   "legal": 2000,
+   "illegal": 2000,
+   "family": {
+    "bishop": 1000,
+    "rook": 1000
+   },
+   "groups": 80,
+   "legal_kind": {
+    "attack": 1543,
+    "quiet": 457
+   },
+   "start_pinned": 76,
+   "final_square_ceiling": {
+    "rook": 0.506,
+    "bishop": 0.531
+   },
+   "sha256": "eea061ca3ab20079e4209cfd732d20096984bf67c97628522d44dd4c60efa727"
+  },
+  "8000": {
+   "pairs": 8000,
+   "examples": 16000,
+   "legal": 8000,
+   "illegal": 8000,
+   "family": {
+    "bishop": 4000,
+    "rook": 4000
+   },
+   "groups": 80,
+   "legal_kind": {
+    "attack": 6402,
+    "quiet": 1598
+   },
+   "start_pinned": 291,
+   "final_square_ceiling": {
+    "rook": 0.502,
+    "bishop": 0.5162
+   },
+   "sha256": "e453ba8a17954eca45c69ebfb646c04861180d028bb4a30d67681c1101b85296"
+  }
+ },
+ "group_assignment": {
+  "train": [
+   "bishop:a1b2",
+   "bishop:a1c3",
+   "bishop:a1f6",
+   "bishop:b1d3",
+   "bishop:b1e4",
+   "bishop:b1f5",
+   "bishop:b1g6",
+   "bishop:b2e5",
+   "bishop:c1b2",
+   "bishop:c1e3",
+   "bishop:c1f4",
+   "bishop:c2b3",
+   "bishop:c2d3",
+   "bishop:c2f5",
+   "bishop:c3d2",
+   "bishop:c3e5",
+   "bishop:d1e2",
+   "bishop:d1f3",
+   "bishop:d2b4",
+   "bishop:d2c3",
+   "bishop:d2e3",
+   "bishop:d3b5",
+   "bishop:d3c2",
+   "bishop:d3c4",
+   "bishop:d3e2",
+   "bishop:d3f5",
+   "bishop:d3g6",
+   "bishop:d4e5",
+   "bishop:d4f2",
+   "bishop:d4f6",
+   "rook:a1d1",
+   "rook:a1e1",
+   "rook:a1f1",
+   "rook:b1b3",
+   "rook:b1b6",
+   "rook:b1e1",
+   "rook:b1f1",
+   "rook:b2e2",
+   "rook:b2f2",
+   "rook:c1c2",
+   "rook:c1c3",
+   "rook:c1c4",
+   "rook:c1c5",
+   "rook:c1c6",
+   "rook:c1c7",
+   "rook:c1e1",
+   "rook:c1f1",
+   "rook:c1g1",
+   "rook:c2b2",
+   "rook:c2c3",
+   "rook:c2c4",
+   "rook:c2c7",
+   "rook:c2d2",
+   "rook:c2f2",
+   "rook:c2g2",
+   "rook:c3d3",
+   "rook:c3f3",
+   "rook:d1b1",
+   "rook:d1c1",
+   "rook:d1d2",
+   "rook:d1d3",
+   "rook:d1d5",
+   "rook:d1d7",
+   "rook:d1e1",
+   "rook:d1g1",
+   "rook:d2d4",
+   "rook:d2d6",
+   "rook:d2d7",
+   "rook:d2e2",
+   "rook:d2g2",
+   "rook:d3b3",
+   "rook:d3c3",
+   "rook:d3d2",
+   "rook:d3d4",
+   "rook:d3d5",
+   "rook:d3d6",
+   "rook:d3f3",
+   "rook:d4d2",
+   "rook:d4e4",
+   "rook:d4g4"
+  ],
+  "val": [
+   "bishop:a1e5",
+   "bishop:b2d4",
+   "bishop:c1d2",
+   "bishop:c2e4",
+   "bishop:c2g6",
+   "bishop:d1b3",
+   "bishop:d1c2",
+   "bishop:d1g4",
+   "bishop:d2g5",
+   "bishop:d4c3",
+   "rook:a1c1",
+   "rook:b1b4",
+   "rook:b1b7",
+   "rook:b1d1",
+   "rook:c1b1",
+   "rook:c2e2",
+   "rook:c3c2",
+   "rook:c3e3",
+   "rook:c3g3",
+   "rook:d1d4",
+   "rook:d1d6",
+   "rook:d2b2",
+   "rook:d2d5",
+   "rook:d2f2",
+   "rook:d3e3",
+   "rook:d3g3",
+   "rook:d4f4"
+  ],
+  "test": [
+   "bishop:a1d4",
+   "bishop:b1c2",
+   "bishop:b2c3",
+   "bishop:b2f6",
+   "bishop:c1g5",
+   "bishop:c3d4",
+   "bishop:c3f6",
+   "bishop:d2f4",
+   "bishop:d3e4",
+   "bishop:d4e3",
+   "rook:a1b1",
+   "rook:a1g1",
+   "rook:b1b2",
+   "rook:b1b5",
+   "rook:b1c1",
+   "rook:b1g1",
+   "rook:b2c2",
+   "rook:b2d2",
+   "rook:b2g2",
+   "rook:c1d1",
+   "rook:c2c5",
+   "rook:c2c6",
+   "rook:d1f1",
+   "rook:d2c2",
+   "rook:d2d3",
+   "rook:d3d7",
+   "rook:d4d3"
+  ]
+ },
+ "blocked_probe": {
+  "examples": 1589,
+  "sha256": "5d5450113b1ac8688d1bf9f5c4df6c3a91096046eab6c144be700b952e3766fa"
+ }
+}

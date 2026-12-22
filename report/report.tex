@@ -1,0 +1,326 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,graphicx,amsmath,microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\setlength{\parskip}{2pt}
+\graphicspath{{../results/full/figures/}}
+\newcommand{\tab}[1]{\input{../results/full/tables/#1.tex}}
+
+\title{\vspace{-1.5em}Does auxiliary board-state supervision help a tiny transformer detect pinned knights?}
+\author{Mohamed Awadalla (solo project)\\
+\small NYU CS-GY 6953 Deep Learning, Project 3\\
+\small\url{https://github.com/Mo-Awadalla/dl-project3-chess-pins}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Question and main result}
+
+A knight move is illegal if it exposes the knight's own king to a rook or bishop. To see this, a model
+must combine three facts: where the king stands, where the knight stands, and where the opponent's
+piece has just landed. This project asks whether a tiny transformer learns this better when it must also
+reconstruct the board after the opponent's move during training.
+
+The model receives a chess position just before the opponent moves, the opponent's move, and a
+candidate knight move. It predicts whether the candidate is legal. The baseline trains on legality
+only. The auxiliary model has the same network, inputs and initial weights, plus a reconstruction
+loss. Neither model receives the updated board or any chess engine output as an input.
+
+The test uses matched pairs. Both halves share the starting board and the candidate move, and only the
+opponent's final square differs. A pair counts only if both halves are right. Over five seeds, the
+auxiliary loss raised mean test pair accuracy from 67.6\% to 78.4\% with 2,000 training pairs, and
+from 77.8\% to 91.1\% with 8,000. The gain varies by seed. It was positive for three of five seeds at
+the small budget and five of five at the large one, and the 95\% intervals over seeds include zero.
+
+The gain does not show that the model learned the pin rule. When another piece stands on the line between the
+king and the slider, the knight move is legal. The auxiliary model at 8,000 pairs still called it
+illegal in 96.9\% of cases, against 83.9\% for the baseline. The auxiliary loss made the model better
+at finding aligned pieces and no better at noticing that the line is blocked.
+
+\section{Related work}
+
+Toshniwal et al.~\cite{toshniwal} train language models on chess move sequences and test whether they
+track the board. They find that adding piece types to the training sequences helps when training data
+is small. Their result is the closest precedent for this project, although they add tokens to the
+input and this project adds a loss. Li et al.~\cite{li} and Karvonen~\cite{karvonen} find board representations
+inside models trained only to predict Othello or chess moves. Walker and Lyons~\cite{walker} supervise
+exact chess state prediction directly on 10 million games. Here, state prediction is only an extra
+training signal.
+
+Auxiliary losses are a standard form of multitask learning~\cite{caruana}, and Jaderberg et
+al.~\cite{jaderberg} use them to speed up reinforcement learning. The matched pairs follow the idea of
+contrast sets~\cite{gardner}, which change an input slightly so that its label flips. Geirhos et
+al.~\cite{geirhos} describe shortcut learning, where a model succeeds on a benchmark with a rule that
+fails elsewhere. The literature search was not exhaustive, and this report does not claim that the
+experiment is new.
+
+\section{Data}
+
+\paragraph{Matched pairs.} Figure~\ref{fig:example} shows a test pair. A generator places a king, a
+knight, an opposing rook or bishop, the other king and 2 to 10 extra pieces at random. In the illegal
+half, the slider moves behind the knight on the king's line. In the legal half, the same slider moves
+to a square off that line. The two halves therefore share the starting board, the side to move, the
+candidate move and the piece inventory.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\linewidth]{example.pdf}
+\caption{A matched test pair, drawn after the opponent's move. The bishop starts on c8 in both halves.
+Left: it lands on b7, and moving the knight from c6 to b8 exposes the king on g2. Right: it lands on
+d7, where it attacks the knight without pinning it, so the same move is legal.}
+\label{fig:example}
+\end{figure}
+
+\paragraph{Oracle.} The library python-chess~\cite{pychess} checks every pair. In both halves the
+starting position must be valid, the opponent's move must be a legal non-capture, the king must not be
+in check before the candidate move, and the candidate must be pseudo-legal onto an empty square. In
+the illegal half, moving the knight must expose the king to exactly one attacker, the slider that just
+moved. Removing that slider must make the move legal. The positions are synthetic. \textbf{They are not
+verified to be reachable from the standard opening position.}
+
+\paragraph{Splits.} Pins are grouped by the squares of the king and knight, up to rotation and reflection.
+There are 84 rook geometries and 50 usable bishop geometries. They were assigned to training, validation
+and test in a 60/20/20 ratio before generating any position. Mirrored pins, and pins that differ only
+in slider distance, stay in one split. The splits hold 8,000, 1,000 and 2,000 pairs. Each is half legal
+and half illegal, and half rook and half bishop. The smaller training budget is the first 2,000
+training pairs, which cover the same 80 geometries.
+
+\paragraph{Shortcut checks.} Table~\ref{tab:shortcuts} shows how far partial information goes. The
+candidate move carries no label information, because it is the same in both halves. The slider's final
+square gives 51.8\% accuracy. The final squares were balanced after a pilot version of the generator let
+this probe reach 61\%. Two shortcuts remain above chance. The opponent's full move gives 61.9\%, and
+both moves without the board give 71.6\% accuracy and 57.2\% pair accuracy. The moves place the knight
+and the slider, so a probe can guess which lines are likely to hold the king. Every model result should
+be read against that 57.2\%.
+
+The last row is the most important. A rule that says ``illegal'' whenever the slider is aligned behind
+the knight solves every test pair, because the generator never puts a legal half on that line. The
+matched test cannot separate this rule from the real one. A separate \emph{blocked-line
+probe} does. For 1,589 test pairs, the generator found one piece to add on the line between king and
+slider so that python-chess confirms the candidate is legal. Training contains no such position, so the
+probe measures transfer outside the training distribution.
+
+\begin{table}[t]
+\centering\small
+\caption{Accuracy on the test pairs from partial inputs. The first five rows are small neural networks
+trained on all 8,000 training pairs, averaged over three seeds. The rules are written by hand and use
+the board.}
+\label{tab:shortcuts}
+\begin{tabular}{lrr}
+\toprule
+Input or rule & Accuracy (\%) & Pair accuracy (\%)\\
+\midrule
+\tab{shortcuts}
+\end{tabular}
+\end{table}
+
+\section{Models and training}
+
+The network is a transformer encoder~\cite{vaswani} with 3 layers, width 64, 4 heads and 153,166
+parameters. It reads 69 tokens: one readout token, 64 board squares, and the from and to squares of
+the two moves. A square is embedded as a file vector plus a rank vector. Pieces are coded as own or
+opposing. One linear head reads legality from the readout token. A second reads one of 13 piece codes
+from each board square.
+
+The loss is $L = L_{\text{legal}} + \lambda L_{\text{board}}$. $L_{\text{legal}}$ is binary
+cross-entropy. $L_{\text{board}}$ is cross-entropy on the board after the opponent's move. That move
+changes only 2 of 64 squares, so the loss is averaged over changed squares and over unchanged squares
+separately, and the two averages get equal weight. The baseline has $\lambda=0$. It keeps the second
+head, which then receives no gradient.
+
+Both models use AdamW with learning rate $10^{-3}$, weight decay 0.01, a 200-step warmup, cosine decay
+and gradient clipping at 1. They train for 4,000 updates of 64 pairs. For a given seed and budget, both
+start from identical weights and see identical batches. The code records a hash of each, and the
+analysis stops if they differ. Validation runs every 250 updates, and the checkpoint with the highest
+validation pair accuracy is kept.
+
+The weight $\lambda$ was chosen from $\{0.1, 0.3, 1\}$ using two tuning seeds that the final comparison does not use.
+Mean validation pair accuracy at 8,000 pairs was 90.4\%, 87.3\% and 95.3\%, so $\lambda=1$ was used at
+both budgets. This is the largest value tried, so a larger one may work better. The protocol was
+committed to the repository before the full run.
+
+\section{Experiments}
+
+\textbf{Experiment 1} compares the two models on the same 8,000 pairs. \textbf{Experiment 2} repeats
+the comparison on the nested 2,000 pairs, with the same updates and the same test set. Because the
+number of updates is fixed, the small budget repeats each pair 128 times and the large budget 32 times.
+The two budgets therefore differ in data variety and in repetition, while each comparison within a
+budget is matched.
+
+\begin{table}[t]
+\centering\small
+\caption{Test results in percent, as mean $\pm$ standard deviation over five seeds. A false-legal error
+calls a pinned knight's move legal.}
+\label{tab:main}
+\begin{tabular}{rlrrrr}
+\toprule
+Pairs & Model & Pair accuracy & Accuracy & False legal & False illegal\\
+\midrule
+\tab{main}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{test.pdf}
+\caption{Test results per seed. Grey lines join the two models that share a seed. The right panel shows
+the blocked-line probe, where every candidate is legal and lower is better.}
+\label{fig:test}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{curves.pdf}
+\caption{Validation pair accuracy during training. Thin lines are seeds and thick lines are means.}
+\label{fig:curves}
+\end{figure}
+
+\paragraph{Results.} The auxiliary model had higher mean pair accuracy at both budgets
+(Table~\ref{tab:main}, Figure~\ref{fig:test}). It gained 10.8 points at 2,000 pairs and 13.3 at 8,000.
+The false-legal rate fell from 21.9\% to 13.3\% and from 16.4\% to 5.7\%. The auxiliary model at 2,000
+pairs roughly matched the baseline at 8,000, 78.4\% against 77.8\%. It also learned its extra task: it
+predicted at least 99.9\% of the changed squares correctly in every run.
+
+\paragraph{Uncertainty.} Table~\ref{tab:seeds} lists every seed. Differences range from $-7.8$ to
+$+31.0$ points at 2,000 pairs and from $+0.9$ to $+37.0$ at 8,000. Seed 4 is the largest gain at both
+budgets, because its baseline reached only 49.4\% and 57.8\%. The median gains are 10.7 and 7.0 points.
+Table~\ref{tab:diff} gives two intervals that answer different questions. Resampling the 27 test
+geometries, with these trained models held fixed, gives $[+7.4,+14.1]$ and $[+8.6,+18.3]$. A $t$
+interval over the five seeds gives $[-8.6,+30.2]$ and $[-4.8,+31.4]$. The gain holds across test
+geometries for these ten pairs of runs, but five seeds are too few to pin down the average gain for a
+new seed. The auxiliary model also varied less between seeds, with a standard deviation near 4 points
+against 12 to 14 for the baseline. The data do not show that the gain depends on the budget.
+
+\begin{table}[t]
+\centering\small
+\caption{Test pair accuracy (\%) for every seed. The same seed gives the same initial weights at both
+budgets, so the two halves of a row are not independent.}
+\label{tab:seeds}
+\begin{tabular}{rrrrrrr}
+\toprule
+& \multicolumn{3}{c}{2,000 pairs} & \multicolumn{3}{c}{8,000 pairs}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Seed & Baseline & Auxiliary & Difference & Baseline & Auxiliary & Difference\\
+\midrule
+\tab{seeds}
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Auxiliary minus baseline, in percentage points, with 95\% intervals. The geometry interval
+resamples test geometries within each pin family. The seed interval treats the five paired differences
+as a sample.}
+\label{tab:diff}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{rlrrrrr}
+\toprule
+Pairs & Metric & Baseline & Auxiliary & Difference & Geometry interval & Seed interval\\
+\midrule
+\tab{differences}
+\end{tabular}
+\end{table}
+
+\section{Failure analysis}
+
+\paragraph{Pin family and distance.} Table~\ref{tab:breakdown} shows that bishop pins are harder. At
+8,000 pairs the auxiliary model reached 98.6\% on rook pins and 83.6\% on bishop pins. Accuracy also
+falls as the slider stands further behind the knight. Part of this is a data problem. Only 10 of
+the 50 bishop geometries leave room for a slider four or more squares behind the knight, and four of
+those are in the training split.
+Only 8 of 4,000 bishop training pairs have the slider four or more squares behind the knight, against
+65 of 1,000 in the test split. On the 18 bishop test pairs at distance five, the auxiliary model
+averaged 11.1\% and the baseline 1.1\%. The worst geometry for the auxiliary model has the king on b1
+and the knight on c2, up to symmetry. It reached 62.8\% there.
+
+\begin{table}[t]
+\centering\small
+\caption{Test pair accuracy (\%) by position type, averaged over seeds. In an ``attack'' legal half the
+slider attacks the knight without pinning it. ``Pinned at start'' means the slider already pinned the
+knight before it moved. Distances are in squares. Rows with few pairs are noisy.}
+\label{tab:breakdown}
+\begin{tabular}{lrrrrr}
+\toprule
+& & \multicolumn{2}{c}{2,000 pairs} & \multicolumn{2}{c}{8,000 pairs}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Position type & Test pairs & Baseline & Auxiliary & Baseline & Auxiliary\\
+\midrule
+\tab{breakdown}
+\end{tabular}
+\end{table}
+
+\paragraph{A concrete failure.} All ten models trained on 8,000 pairs missed the pin in
+Figure~\ref{fig:failure}. The black king is on d3, the knight on e4, and the bishop lands on h7, three
+squares behind the knight. Every model called the knight move legal. Of the 2,000 test pairs, 748 were
+solved by all ten models and 12 by none.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.74\linewidth]{failure.pdf}
+\caption{Test pair 15. All ten models at 8,000 pairs called the left move legal. The bishop on h7 pins
+the knight on e4 to the king on d3.}
+\label{fig:failure}
+\end{figure}
+
+\paragraph{Blocked lines.} The probe exposes a failure that the matched test hides. Among positions
+where a model correctly called the pin illegal, adding a blocker changed its answer in about 1\% of
+cases or fewer. The auxiliary model finds more real pins, so it also gives more wrong answers on
+blocked lines. Its error rate rose by 10.2 points at 2,000 pairs and 13.0 at 8,000
+(Table~\ref{tab:diff}). This matches a model that tests alignment and ignores what stands between. The
+training data never penalizes that behavior.
+
+\section{Limits and conclusion}
+
+\textbf{Synthetic data.} Pieces are placed at random, captures by the slider are excluded, and pieces
+never block a slider aligned with the king and knight. No real games were tested. Real positions have pawn
+structures, blocked lines, queens as pinning pieces and checks, so these accuracies may not
+transfer.
+
+\textbf{Shortcuts.} The alignment rule solves the matched test, and both moves alone give 57.2\% pair
+accuracy. High pair accuracy is therefore not evidence of the full chess rule. The blocked-line probe is
+evidence against it.
+
+\textbf{Scope.} The study covers one small architecture, one update budget, one geometry split and five
+seeds. It does not test why the auxiliary loss helps. One explanation is that it teaches the network early to
+move the slider to its new square, which the legality head can then use. A probe of the hidden layers
+could test this.
+
+Within this setup, reconstructing the board during training raised average pair accuracy at both data
+budgets and reduced false-legal errors, with large variation between seeds. It did not teach the model
+that a blocked line is safe. The next experiment should add blocked lines to the training data and repeat
+the comparison.
+
+\section*{Reproducibility and contributions}
+
+The repository contains the generator, tests, configurations, seeds, split manifest, raw logs, test
+predictions, and commands for the smoke run, full run and figures. The 26 full runs took 85 minutes on
+the CPU of an Apple M1 Pro laptop, with four runs at a time and two threads each. An earlier pilot on
+separate data set the model size, budgets and update count. The shortcut probes were scored on the test
+split before weight selection, which the repository protocol lists as a deviation. No choice used their
+scores.
+
+\textbf{Contributions.} Mohamed Awadalla is the only student on this project. He chose the question and
+set the design requirements: matched pairs, the python-chess oracle, grouped splits, the two controlled
+experiments and the primary metric. Claude, a coding LLM from Anthropic, wrote the code and tests, made
+the remaining design choices, ran the experiments, analyzed the results and drafted this report. That
+includes the blocked-line probe and the generator changes after the pilot. A second LLM, from OpenAI,
+reviewed the code and found a rounding error in saved predictions that was fixed before any model was
+scored on the test set. Mohamed Awadalla is responsible for the submitted work.
+
+{\small
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}
+\bibitem{toshniwal} S. Toshniwal, S. Wiseman, K. Livescu, K. Gimpel. Chess as a Testbed for Language Model State Tracking. AAAI 2022. \href{https://arxiv.org/abs/2102.13249}{arXiv:2102.13249}.
+\bibitem{li} K. Li et al. Emergent World Representations: Exploring a Sequence Model Trained on a Synthetic Task. ICLR 2023. \href{https://arxiv.org/abs/2210.13382}{arXiv:2210.13382}.
+\bibitem{karvonen} A. Karvonen. Emergent World Models and Latent Variable Estimation in Chess-Playing Language Models. COLM 2024. \href{https://arxiv.org/abs/2403.15498}{arXiv:2403.15498}.
+\bibitem{walker} B. Walker, T. Lyons. Chess-World-Model: A 10M-Game Benchmark for Exact State Tracking from Chess Move Sequences. 2026. \href{https://arxiv.org/abs/2605.30100}{arXiv:2605.30100}.
+\bibitem{caruana} R. Caruana. Multitask Learning. Machine Learning 28, 41--75, 1997. \href{https://doi.org/10.1023/A:1007379606734}{doi:10.1023/A:1007379606734}.
+\bibitem{jaderberg} M. Jaderberg et al. Reinforcement Learning with Unsupervised Auxiliary Tasks. 2016. \href{https://arxiv.org/abs/1611.05397}{arXiv:1611.05397}.
+\bibitem{gardner} M. Gardner et al. Evaluating Models' Local Decision Boundaries via Contrast Sets. 2020. \href{https://arxiv.org/abs/2004.02709}{arXiv:2004.02709}.
+\bibitem{geirhos} R. Geirhos et al. Shortcut Learning in Deep Neural Networks. Nature Machine Intelligence, 2020. \href{https://arxiv.org/abs/2004.07780}{arXiv:2004.07780}.
+\bibitem{vaswani} A. Vaswani et al. Attention Is All You Need. 2017. \href{https://arxiv.org/abs/1706.03762}{arXiv:1706.03762}.
+\bibitem{pychess} N. Fiekas. python-chess, version 1.11.2. \url{https://python-chess.readthedocs.io}.
+\end{thebibliography}}
+\end{document}

@@ -1,0 +1,78 @@
+{
+ "candidate move only": {
+  "acc": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "pair_acc": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "slider final square only": {
+  "acc": [
+   0.50375,
+   0.52325,
+   0.52625
+  ],
+  "pair_acc": [
+   0.071,
+   0.223,
+   0.256
+  ]
+ },
+ "slider final square + piece type": {
+  "acc": [
+   0.50775,
+   0.53125,
+   0.5115
+  ],
+  "pair_acc": [
+   0.1675,
+   0.294,
+   0.248
+  ]
+ },
+ "opponent move (from, to)": {
+  "acc": [
+   0.6185,
+   0.60875,
+   0.6305
+  ],
+  "pair_acc": [
+   0.375,
+   0.3695,
+   0.386
+  ]
+ },
+ "both moves, no board": {
+  "acc": [
+   0.716,
+   0.7145,
+   0.71625
+  ],
+  "pair_acc": [
+   0.5715,
+   0.575,
+   0.5695
+  ]
+ },
+ "rule: slider attacks knight": {
+  "acc": [
+   0.602
+  ],
+  "pair_acc": [
+   0.204
+  ]
+ },
+ "rule: slider aligned behind knight": {
+  "acc": [
+   1.0
+  ],
+  "pair_acc": [
+   1.0
+  ]
+ }
+}

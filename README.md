@@ -13,7 +13,19 @@ after the opponent's move. Neither model receives that board as an input.
 The report is [`report/report.pdf`](report/report.pdf). The protocol fixed before the full run is
 [`PROTOCOL.md`](PROTOCOL.md).
 
-<!-- RESULTS -->
+## Result
+
+Test pair accuracy, where a pair counts only if both halves are right. Mean and standard deviation over
+five seeds.
+
+| Training pairs | Baseline | Auxiliary | Mean difference | Seeds with a gain |
+|---|---|---|---|---|
+| 2,000 | 67.6 ± 14.1 | 78.4 ± 4.2 | +10.8 | 3 of 5 |
+| 8,000 | 77.8 ± 12.4 | 91.1 ± 4.1 | +13.3 | 5 of 5 |
+
+The 95% intervals over seeds include zero at both budgets. The auxiliary model also made more errors on
+the blocked-line probe: at 8,000 pairs it called 96.9% of legal moves illegal, against 83.9% for the
+baseline. Neither model learned the full pin rule.
 
 ## Reproduce
 
@@ -83,7 +95,11 @@ final square of the opponent's slider differs.
 A geometry is the (king, knight) square pair up to rotation and reflection. Each geometry belongs to
 one split, so mirrored pins and pins that differ only in slider distance never cross splits.
 
-<!-- HARDWARE -->
+## Hardware, runtime and model size
+
+The 26 full runs took 85 minutes on the CPU of an Apple M1 Pro laptop with 16 GB of memory, with four
+runs at a time and two threads each. One run took 8 to 16 minutes. No GPU was used. The model has
+153,166 parameters.
 
 ## AI assistance
 
