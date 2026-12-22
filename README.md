@@ -25,7 +25,8 @@ five seeds.
 
 The 95% intervals over seeds include zero at both budgets. The auxiliary model also made more errors on
 the blocked-line probe: at 8,000 pairs it called 96.9% of legal moves illegal, against 83.9% for the
-baseline. Neither model learned the full pin rule.
+baseline. Both models fail when the pin line is blocked, a case the
+training data never contains.
 
 ## Reproduce
 
@@ -104,4 +105,4 @@ runs at a time and two threads each. One run took 8 to 16 minutes. No GPU was us
 ## AI assistance
 
 Claude, a coding LLM, wrote the code, ran the experiments and drafted the report under my direction. A
-second LLM reviewed the code. The report's contribution statement gives the details.
+second LLM reviewed the code and a report draft. The report's contribution statement gives the details.

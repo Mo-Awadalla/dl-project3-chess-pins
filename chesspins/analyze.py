@@ -192,6 +192,12 @@ def main() -> None:
                 "diff_ci95_geometry_bootstrap": group_bootstrap(pair_diff[ok], groups[ok], families[ok]),
             }
         summary["comparisons"][str(b)] = out
+    # Does the auxiliary gain change with the budget? Paired by seed.
+    gains = [np.array(summary["comparisons"][str(b)]["pair_acc"]["diff_per_seed"]) for b in budgets]
+    contrast = gains[-1] - gains[0]
+    summary["gain_change_large_minus_small_budget"] = {
+        "per_seed": contrast.tolist(), "mean": contrast.mean(), "ci95_seed_t": seed_interval(contrast)
+    }
     total = sum(r["seconds"] for r in per_run)
     summary["final_grid_summed_run_hours"] = total / 3600
     summary["mean_run_minutes"] = total / 60 / len(per_run)

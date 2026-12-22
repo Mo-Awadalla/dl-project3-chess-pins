@@ -37,22 +37,23 @@ the small budget and five of five at the large one, and the 95\% intervals over 
 
 The gain does not show that the model learned the pin rule. When another piece stands on the line between the
 king and the slider, the knight move is legal. The auxiliary model at 8,000 pairs still called it
-illegal in 96.9\% of cases, against 83.9\% for the baseline. The auxiliary loss made the model better
-at finding aligned pieces and no better at noticing that the line is blocked.
+illegal in 96.9\% of cases, against 83.9\% for the baseline. This is
+consistent with a model that relies on alignment and ignores blockers.
 
 \section{Related work}
 
 Toshniwal et al.~\cite{toshniwal} train language models on chess move sequences and test whether they
 track the board. They find that adding piece types to the training sequences helps when training data
 is small. Their result is the closest precedent for this project, although they add tokens to the
-input and this project adds a loss. Li et al.~\cite{li} and Karvonen~\cite{karvonen} find board representations
-inside models trained only to predict Othello or chess moves. Walker and Lyons~\cite{walker} supervise
-exact chess state prediction directly on 10 million games. Here, state prediction is only an extra
+input and this project adds a loss. Li et al.~\cite{li} find board representations
+inside a model trained only to predict Othello moves, and Karvonen~\cite{karvonen} finds them after
+next-character training on chess transcripts. Walker and Lyons~\cite{walker} supervise exact chess state
+prediction directly on a corpus of 10 million games. Here, state prediction is only an extra
 training signal.
 
 Auxiliary losses are a standard form of multitask learning~\cite{caruana}, and Jaderberg et
 al.~\cite{jaderberg} use them to speed up reinforcement learning. The matched pairs follow the idea of
-contrast sets~\cite{gardner}, which change an input slightly so that its label flips. Geirhos et
+contrast sets~\cite{gardner}, which make small changes to an input that typically change its label. Here the change always flips the label. Geirhos et
 al.~\cite{geirhos} describe shortcut learning, where a model succeeds on a benchmark with a rule that
 fails elsewhere. The literature search was not exhaustive, and this report does not claim that the
 experiment is new.
@@ -90,8 +91,8 @@ training pairs, which cover the same 80 geometries.
 
 \paragraph{Shortcut checks.} Table~\ref{tab:shortcuts} shows how far partial information goes. The
 candidate move carries no label information, because it is the same in both halves. The slider's final
-square gives 51.8\% accuracy. The final squares were balanced after a pilot version of the generator let
-this probe reach 61\%. Two shortcuts remain above chance. The opponent's full move gives 61.9\%, and
+square gives 51.8\% accuracy. The generator balances how often each final square is illegal and legal, a change
+made after pilot probes. Two shortcuts remain above chance. The opponent's full move gives 61.9\%, and
 both moves without the board give 71.6\% accuracy and 57.2\% pair accuracy. The moves place the knight
 and the slider, so a probe can guess which lines are likely to hold the king. Every model result should
 be read against that 57.2\%.
@@ -189,10 +190,16 @@ $+31.0$ points at 2,000 pairs and from $+0.9$ to $+37.0$ at 8,000. Seed 4 is the
 budgets, because its baseline reached only 49.4\% and 57.8\%. The median gains are 10.7 and 7.0 points.
 Table~\ref{tab:diff} gives two intervals that answer different questions. Resampling the 27 test
 geometries, with these trained models held fixed, gives $[+7.4,+14.1]$ and $[+8.6,+18.3]$. A $t$
-interval over the five seeds gives $[-8.6,+30.2]$ and $[-4.8,+31.4]$. The gain holds across test
-geometries for these ten pairs of runs, but five seeds are too few to pin down the average gain for a
-new seed. The auxiliary model also varied less between seeds, with a standard deviation near 4 points
-against 12 to 14 for the baseline. The data do not show that the gain depends on the budget.
+interval over the five seeds gives $[-8.6,+30.2]$ and $[-4.8,+31.4]$. For these trained models the
+mean gain is positive under resampling of geometries, although 4 of 27 geometries got worse at 2,000
+pairs and one at 8,000. Both seed intervals include zero, so the average gain over training seeds
+remains uncertain. The auxiliary model also varied less between seeds, with a standard deviation near 4 points
+against 12 to 14 for the baseline.
+
+\paragraph{Effect of the budget.} The gain was 2.5 points larger at 8,000 pairs than at 2,000, with a
+paired 95\% seed interval of $[-8.8,+13.8]$. These runs do not show whether the gain changes with the
+amount of data. Both models improved on average with more data. Figure~\ref{fig:curves} shows that mean
+validation pair accuracy also rose earlier in training with the auxiliary loss.
 
 \begin{table}[t]
 \centering\small
@@ -226,16 +233,6 @@ Pairs & Metric & Baseline & Auxiliary & Difference & Geometry interval & Seed in
 
 \section{Failure analysis}
 
-\paragraph{Pin family and distance.} Table~\ref{tab:breakdown} shows that bishop pins are harder. At
-8,000 pairs the auxiliary model reached 98.6\% on rook pins and 83.6\% on bishop pins. Accuracy also
-falls as the slider stands further behind the knight. Part of this is a data problem. Only 10 of
-the 50 bishop geometries leave room for a slider four or more squares behind the knight, and four of
-those are in the training split.
-Only 8 of 4,000 bishop training pairs have the slider four or more squares behind the knight, against
-65 of 1,000 in the test split. On the 18 bishop test pairs at distance five, the auxiliary model
-averaged 11.1\% and the baseline 1.1\%. The worst geometry for the auxiliary model has the king on b1
-and the knight on c2, up to symmetry. It reached 62.8\% there.
-
 \begin{table}[t]
 \centering\small
 \caption{Test pair accuracy (\%) by position type, averaged over seeds. In an ``attack'' legal half the
@@ -252,6 +249,19 @@ Position type & Test pairs & Baseline & Auxiliary & Baseline & Auxiliary\\
 \end{tabular}
 \end{table}
 
+\paragraph{Pin family and distance.} Table~\ref{tab:breakdown} shows that bishop pins are harder. At
+8,000 pairs the auxiliary model reached 98.6\% on rook pins and 83.6\% on bishop pins. The clearest
+weakness is long bishop pins. On the 18 bishop test pairs with the slider five squares behind the
+knight, the auxiliary model averaged 11.1\% and the baseline 1.1\%. These pins are rare in training.
+Only 10 of
+the 50 bishop geometries leave room for a slider four or more squares behind the knight, and four of
+those are in the training split.
+Only 8 of 4,000 bishop training pairs have the slider four or more squares behind the knight, against
+65 of 1,000 in the test split. This scarcity may explain the errors, but the experiment does not
+isolate it. The worst geometry for the auxiliary model has the king on b1
+and the knight on c2, up to symmetry. It reached 62.8\% there.
+
+
 \paragraph{A concrete failure.} All ten models trained on 8,000 pairs missed the pin in
 Figure~\ref{fig:failure}. The black king is on d3, the knight on e4, and the bishop lands on h7, three
 squares behind the knight. Every model called the knight move legal. Of the 2,000 test pairs, 748 were
@@ -266,11 +276,11 @@ the knight on e4 to the king on d3.}
 \end{figure}
 
 \paragraph{Blocked lines.} The probe exposes a failure that the matched test hides. Among positions
-where a model correctly called the pin illegal, adding a blocker changed its answer in about 1\% of
-cases or fewer. The auxiliary model finds more real pins, so it also gives more wrong answers on
+where a model correctly called the pin illegal, adding a blocker changed its answer in 1.1\% of cases
+for the baseline at 2,000 pairs, the highest rate of the four settings. The auxiliary model finds more real pins, so it also gives more wrong answers on
 blocked lines. Its error rate rose by 10.2 points at 2,000 pairs and 13.0 at 8,000
-(Table~\ref{tab:diff}). This matches a model that tests alignment and ignores what stands between. The
-training data never penalizes that behavior.
+(Table~\ref{tab:diff}). This is consistent with reliance on alignment, but it does not identify the rule
+the network learned. The training data never penalizes ignoring blockers.
 
 \section{Limits and conclusion}
 
@@ -280,8 +290,8 @@ structures, blocked lines, queens as pinning pieces and checks, so these accurac
 transfer.
 
 \textbf{Shortcuts.} The alignment rule solves the matched test, and both moves alone give 57.2\% pair
-accuracy. High pair accuracy is therefore not evidence of the full chess rule. The blocked-line probe is
-evidence against it.
+accuracy. High pair accuracy is therefore not evidence of the full chess rule, and both models fail the
+blocked-line probe.
 
 \textbf{Scope.} The study covers one small architecture, one update budget, one geometry split and five
 seeds. It does not test why the auxiliary loss helps. One explanation is that it teaches the network early to
@@ -290,7 +300,7 @@ could test this.
 
 Within this setup, reconstructing the board during training raised average pair accuracy at both data
 budgets and reduced false-legal errors, with large variation between seeds. It did not teach the model
-that a blocked line is safe. The next experiment should add blocked lines to the training data and repeat
+that a blocked pin line makes the move legal. The next experiment should add blocked lines to the training data and repeat
 the comparison.
 
 \section*{Reproducibility and contributions}
@@ -307,8 +317,8 @@ set the design requirements: matched pairs, the python-chess oracle, grouped spl
 experiments and the primary metric. Claude, a coding LLM from Anthropic, wrote the code and tests, made
 the remaining design choices, ran the experiments, analyzed the results and drafted this report. That
 includes the blocked-line probe and the generator changes after the pilot. A second LLM, from OpenAI,
-reviewed the code and found a rounding error in saved predictions that was fixed before any model was
-scored on the test set. Mohamed Awadalla is responsible for the submitted work.
+reviewed the code and a draft of this report, and found a rounding error in saved predictions that was fixed before any
+transformer was scored on the test set. Mohamed Awadalla is responsible for the submitted work.
 
 {\small
 \begin{thebibliography}{99}\setlength{\itemsep}{0pt}
